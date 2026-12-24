@@ -1,0 +1,29 @@
+# Build outputs
+bin/
+obj/
+*.nupkg
+*.snupkg
+*.binlog
+.artifacts/
+.nuget-cache/
+.local-feed/
+
+# IDE and OS
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+Thumbs.db
+.DS_Store
+
+# Downloaded native tools (never commit binaries)
+src/TsTether.Blazor.Build/tools/
+node_modules/
+
+# Test scratch output
+tests/fixtures/**/bin/
+tests/fixtures/**/obj/
+tests/fixtures/**/publish/
+tests/FakeTools/**/bin/
+tests/FakeTools/**/obj/

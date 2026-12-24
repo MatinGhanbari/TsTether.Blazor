@@ -1,0 +1,126 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: "Build & Test (${{ matrix.os }})"
+    runs-on: "${{ matrix.os }}"
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - windows-latest
+          - ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10.0.x
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Setup .NET 11.0.x
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+          dotnet-quality: ga
+
+      - name: Fetch verified native tools (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/fetch-tools.ps1 -IncludeTsc
+
+      - name: Fetch verified native tools (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          chmod +x ./scripts/fetch-tools.sh
+          ./scripts/fetch-tools.sh --include-tsc
+
+      - name: Build solution
+        run: dotnet build TsTether.Blazor.sln -c Release --nologo
+
+      - name: Run Runtime unit tests
+        run: dotnet test tests/TsTether.Blazor.Runtime.Tests/TsTether.Blazor.Runtime.Tests.csproj -c Release --no-build --nologo
+
+      - name: Run Generator unit tests
+        run: dotnet test tests/TsTether.Blazor.Generator.Tests/TsTether.Blazor.Generator.Tests.csproj -c Release --no-build --nologo
+
+      - name: Pack all 4 packages
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path .artifacts -Force | Out-Null
+          dotnet pack src/TsTether.Blazor.Runtime/TsTether.Blazor.Runtime.csproj -c Release -o .artifacts --no-build --nologo
+          dotnet pack src/TsTether.Blazor.Generator/TsTether.Blazor.Generator.csproj -c Release -o .artifacts --no-build --nologo
+          dotnet pack src/TsTether.Blazor.Build/TsTether.Blazor.Build.csproj -c Release -o .artifacts --no-build --nologo
+          dotnet pack src/TsTether.Blazor/TsTether.Blazor.csproj -c Release -o .artifacts --no-build --nologo
+          Get-ChildItem .artifacts | Format-Table Name, Length -AutoSize
+
+      - name: Run Phase 2 smoke tests
+        shell: pwsh
+        run: ./tests/run-smoke-tests.ps1 -TargetFramework net10.0
+
+      - name: Run Phase 3 smoke tests
+        shell: pwsh
+        run: ./tests/run-phase3-smoke.ps1 -TargetFramework net10.0
+
+      - name: Build sample app if present
+        shell: pwsh
+        run: |
+          $sampleProj = "samples/TsTether.Sample/TsTether.Sample.Server/TsTether.Sample.Server.csproj"
+          if (Test-Path $sampleProj) {
+            dotnet build $sampleProj -c Release --nologo
+          } else {
+            Write-Host "Sample project not found; skipping."
+          }
+
+      - name: Upload package artifacts
+        if: matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tstether-packages
+          path: |
+            .artifacts/*.nupkg
+            .artifacts/*.snupkg
+          if-no-files-found: error
+          retention-days: 14
+
+  alpine-musl-check:
+    name: Alpine/musl static binary check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch verified native tools
+        shell: bash
+        run: |
+          chmod +x ./scripts/fetch-tools.sh
+          ./scripts/fetch-tools.sh --include-tsc
+
+      - name: Verify linux-x64 esbuild and tsc run on Alpine (musl)
+        shell: bash
+        run: |
+          chmod +x src/TsTether.Blazor.Build/tools/runtimes/linux-x64/esbuild
+          chmod +x src/TsTether.Blazor.Build/tools/runtimes/linux-x64/tsc
+          docker run --rm \
+            -v "${GITHUB_WORKSPACE}/src/TsTether.Blazor.Build/tools/runtimes/linux-x64:/tools:ro" \
+            alpine:3.21 \
+            sh -c "/tools/esbuild --version && /tools/tsc --version"

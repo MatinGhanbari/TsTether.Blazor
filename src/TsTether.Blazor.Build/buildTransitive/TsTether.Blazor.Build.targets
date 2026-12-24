@@ -1,0 +1,316 @@
+<Project>
+  <PropertyGroup>
+    <!-- Resolve IntermediateOutputPath- and Configuration-derived defaults here, after SDK props and user csproj. -->
+    <TsTetherOutDir Condition="'$(TsTetherOutDir)' == ''">$(IntermediateOutputPath)tstether\js\</TsTetherOutDir>
+    <TsTetherTypesDir Condition="'$(TsTetherTypesDir)' == ''">$(IntermediateOutputPath)tstether\types\</TsTetherTypesDir>
+    <TsTetherGeneratedTsConfig Condition="'$(TsTetherGeneratedTsConfig)' == ''">$(IntermediateOutputPath)tstether\tsconfig.tstether.json</TsTetherGeneratedTsConfig>
+    <TsTetherManifestFile Condition="'$(TsTetherManifestFile)' == ''">$(IntermediateOutputPath)tstether\outputs.manifest</TsTetherManifestFile>
+    <_TsTetherOptionsCacheFile Condition="'$(_TsTetherOptionsCacheFile)' == ''">$(IntermediateOutputPath)tstether\build-options.cache</_TsTetherOptionsCacheFile>
+    <_TsTetherTypeCheckStampFile Condition="'$(_TsTetherTypeCheckStampFile)' == ''">$(IntermediateOutputPath)tstether\typecheck.stamp</_TsTetherTypeCheckStampFile>
+    <TsTetherSourceMap Condition="'$(TsTetherSourceMap)' == '' And '$(Configuration)' == 'Debug'">true</TsTetherSourceMap>
+    <TsTetherSourceMap Condition="'$(TsTetherSourceMap)' == ''">false</TsTetherSourceMap>
+    <TsTetherMinify Condition="'$(TsTetherMinify)' == '' And '$(Configuration)' == 'Release'">true</TsTetherMinify>
+    <TsTetherMinify Condition="'$(TsTetherMinify)' == ''">false</TsTetherMinify>
+
+    <!-- Hook after ResolveCoreStaticWebAssets and before compression/manifest/pack/publish. -->
+    <ResolveStaticWebAssetsInputsDependsOn>
+      TsTetherRegisterStaticWebAssets;
+      $(ResolveStaticWebAssetsInputsDependsOn)
+    </ResolveStaticWebAssetsInputsDependsOn>
+
+    <CleanDependsOn>
+      $(CleanDependsOn);
+      TsTetherClean
+    </CleanDependsOn>
+  </PropertyGroup>
+
+  <Target Name="_TsTetherDiscoverSources"
+          DependsOnTargets="ResolveStaticWebAssetsConfiguration">
+    <PropertyGroup>
+      <_TsTetherOutDirFull>$([MSBuild]::EnsureTrailingSlash($([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(TsTetherOutDir)'))))))</_TsTetherOutDirFull>
+      <_TsTetherTypesDirFull>$([MSBuild]::EnsureTrailingSlash($([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(TsTetherTypesDir)'))))))</_TsTetherTypesDirFull>
+      <_TsTetherGeneratedTsConfigFull>$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(TsTetherGeneratedTsConfig)'))))</_TsTetherGeneratedTsConfigFull>
+      <_TsTetherManifestFileFull>$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(TsTetherManifestFile)'))))</_TsTetherManifestFileFull>
+      <_TsTetherOptionsCacheFileFull>$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(_TsTetherOptionsCacheFile)'))))</_TsTetherOptionsCacheFileFull>
+      <_TsTetherTypeCheckStampFileFull>$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(_TsTetherTypeCheckStampFile)'))))</_TsTetherTypeCheckStampFileFull>
+      <_TsTetherIntermediateDirFull>$([MSBuild]::EnsureTrailingSlash($([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)tstether\'))))))</_TsTetherIntermediateDirFull>
+
+      <_TsTetherEffectiveTsConfig Condition="'$(TsTetherTsConfig)' != ''">$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(TsTetherTsConfig)'))))</_TsTetherEffectiveTsConfig>
+      <_TsTetherEffectiveTsConfig Condition="'$(TsTetherTsConfig)' == '' And Exists('$(MSBuildProjectDirectory)\tsconfig.json')">$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\tsconfig.json'))</_TsTetherEffectiveTsConfig>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(TsTetherEnabled)' == 'true' And '$(TsTetherEnableDefaultItems)' == 'true'">
+      <TsTetherSource Include="**/*.razor.ts"
+                      Exclude="bin/**;obj/**;node_modules/**;**/bin/**;**/obj/**;**/node_modules/**" />
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(TsTetherEnabled)' == 'true' And '@(TsTetherSource)' != ''">
+      <TsTetherSource>
+        <RelativeJsPath>$([System.String]::Copy('%(RelativeDir)%(Filename).js').Replace('\', '/'))</RelativeJsPath>
+        <RelativeMapPath>$([System.String]::Copy('%(RelativeDir)%(Filename).js.map').Replace('\', '/'))</RelativeMapPath>
+        <OutputJsFile>$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(_TsTetherOutDirFull)', '%(RelativeDir)%(Filename).js'))))</OutputJsFile>
+        <OutputMapFile>$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(_TsTetherOutDirFull)', '%(RelativeDir)%(Filename).js.map'))))</OutputMapFile>
+      </TsTetherSource>
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(TsTetherEnabled)' == 'true' And '@(TsTetherSource)' != ''">
+      <_TsTetherExpectedOutput Include="%(TsTetherSource.OutputJsFile)" />
+      <_TsTetherExpectedOutput Include="%(TsTetherSource.OutputMapFile)" Condition="'$(TsTetherSourceMap)' == 'true'" />
+
+      <_TsTetherOptionLine Include="Enabled=$(TsTetherEnabled)" />
+      <_TsTetherOptionLine Include="TypeCheck=$(TsTetherTypeCheck)" />
+      <_TsTetherOptionLine Include="SourceMap=$(TsTetherSourceMap)" />
+      <_TsTetherOptionLine Include="Minify=$(TsTetherMinify)" />
+      <_TsTetherOptionLine Include="TsConfig=$(_TsTetherEffectiveTsConfig)" />
+      <_TsTetherOptionLine Include="Esbuild=$(TsTetherEsbuildPath)" />
+      <_TsTetherOptionLine Include="Tsc=$(TsTetherTscPath)" />
+      <_TsTetherOptionLine Include="OutDir=$(_TsTetherOutDirFull)" />
+      <_TsTetherOptionLine Include="@(TsTetherSource->'Source=%(FullPath)|%(OutputJsFile)')" />
+
+      <_TsTetherTypeCheckInput Include="@(TsTetherSource->'%(FullPath)')" />
+      <_TsTetherTypeCheckInput Include="$(_TsTetherOptionsCacheFileFull)" />
+      <_TsTetherTypeCheckInput Include="$(_TsTetherEffectiveTsConfig)" Condition="'$(_TsTetherEffectiveTsConfig)' != '' And Exists('$(_TsTetherEffectiveTsConfig)')" />
+    </ItemGroup>
+
+    <MakeDir Directories="$(_TsTetherIntermediateDirFull)"
+             Condition="'$(TsTetherEnabled)' == 'true' And ('@(TsTetherSource)' != '' Or Exists('$(_TsTetherManifestFileFull)'))" />
+
+    <WriteLinesToFile File="$(_TsTetherOptionsCacheFileFull)"
+                      Lines="@(_TsTetherOptionLine)"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true"
+                      Condition="'$(TsTetherEnabled)' == 'true' And '@(TsTetherSource)' != ''" />
+
+    <ItemGroup Condition="'$(TsTetherEnabled)' == 'true' And '@(TsTetherSource)' != ''">
+      <FileWrites Include="$(_TsTetherOptionsCacheFileFull)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_TsTetherCleanupStaleOutputs"
+          DependsOnTargets="_TsTetherDiscoverSources"
+          Condition="'$(TsTetherEnabled)' == 'true'">
+    <ReadLinesFromFile File="$(_TsTetherManifestFileFull)"
+                       Condition="Exists('$(_TsTetherManifestFileFull)')">
+      <Output TaskParameter="Lines" ItemName="_TsTetherPreviousOutput" />
+    </ReadLinesFromFile>
+
+    <ItemGroup>
+      <_TsTetherStaleOutput Include="@(_TsTetherPreviousOutput)" Exclude="@(_TsTetherExpectedOutput)" />
+    </ItemGroup>
+
+    <Delete Files="@(_TsTetherStaleOutput)"
+            Condition="'@(_TsTetherStaleOutput)' != ''" />
+
+    <Delete Files="$(_TsTetherManifestFileFull);$(_TsTetherOptionsCacheFileFull);$(_TsTetherTypeCheckStampFileFull)"
+            Condition="'@(TsTetherSource)' == '' And (Exists('$(_TsTetherManifestFileFull)') Or Exists('$(_TsTetherOptionsCacheFileFull)') Or Exists('$(_TsTetherTypeCheckStampFileFull)'))" />
+  </Target>
+
+  <Target Name="_TsTetherValidateTools"
+          DependsOnTargets="_TsTetherDiscoverSources"
+          Condition="'$(TsTetherEnabled)' == 'true' And '@(TsTetherSource)' != ''">
+    <Error Code="TTB003"
+           Condition="'$(_TsTetherRid)' == '' And ('$(TsTetherEsbuildPath)' == '' Or ('$(TsTetherTypeCheck)' == 'true' And '$(TsTetherTscPath)' == ''))"
+           Text="Unsupported OS/architecture for TsTether.Blazor.Build (OSArchitecture='$(_TsTetherOsArch)', RuntimeIdentifier='$(_TsTetherRuntimeId)'). Provide explicit TsTetherEsbuildPath (and TsTetherTscPath when TsTetherTypeCheck=true) overrides." />
+
+    <Error Code="TTB001"
+           Condition="'$(TsTetherEsbuildPath)' == '' Or !Exists('$(TsTetherEsbuildPath)')"
+           Text="esbuild executable not found at '$(TsTetherEsbuildPath)'. Set the MSBuild property 'TsTetherEsbuildPath' to a valid esbuild executable path." />
+
+    <Error Code="TTB002"
+           Condition="'$(TsTetherTypeCheck)' == 'true' And ('$(TsTetherTscPath)' == '' Or !Exists('$(TsTetherTscPath)'))"
+           Text="TypeScript compiler (tsc) executable not found at '$(TsTetherTscPath)'. Set the MSBuild property 'TsTetherTscPath' to a valid tsc executable path, or set 'TsTetherTypeCheck=false'." />
+
+    <!-- On non-Windows hosts, ensure bundled tools are executable without noisy output. -->
+    <PropertyGroup Condition="!$([MSBuild]::IsOSPlatform('Windows')) And '$(_TsTetherPackageToolsDir)' != ''">
+      <_TsTetherEsbuildFullPath Condition="'$(TsTetherEsbuildPath)' != ''">$([System.IO.Path]::GetFullPath('$(TsTetherEsbuildPath)'))</_TsTetherEsbuildFullPath>
+      <_TsTetherTscFullPath Condition="'$(TsTetherTscPath)' != ''">$([System.IO.Path]::GetFullPath('$(TsTetherTscPath)'))</_TsTetherTscFullPath>
+    </PropertyGroup>
+
+    <Exec Condition="!$([MSBuild]::IsOSPlatform('Windows')) And '$(_TsTetherPackageToolsDir)' != '' And '$(_TsTetherEsbuildFullPath)' != '' And Exists('$(_TsTetherEsbuildFullPath)') And $([System.String]::Copy('$(_TsTetherEsbuildFullPath)').StartsWith('$(_TsTetherPackageToolsDir)'))"
+          Command="test -x &quot;$(_TsTetherEsbuildFullPath)&quot; || chmod +x &quot;$(_TsTetherEsbuildFullPath)&quot;" />
+
+    <Exec Condition="!$([MSBuild]::IsOSPlatform('Windows')) And '$(TsTetherTypeCheck)' == 'true' And '$(_TsTetherPackageToolsDir)' != '' And '$(_TsTetherTscFullPath)' != '' And Exists('$(_TsTetherTscFullPath)') And $([System.String]::Copy('$(_TsTetherTscFullPath)').StartsWith('$(_TsTetherPackageToolsDir)'))"
+          Command="test -x &quot;$(_TsTetherTscFullPath)&quot; || chmod +x &quot;$(_TsTetherTscFullPath)&quot;" />
+  </Target>
+
+  <Target Name="TsTetherGenerateDeclarations"
+          AfterTargets="CoreCompile"
+          DependsOnTargets="CoreCompile"
+          Condition="'$(TsTetherEnabled)' == 'true' And '$(TsTetherDtsGenPath)' != '' And Exists('$(TsTetherDtsGenPath)')">
+    <PropertyGroup>
+      <_TsTetherTypesDirForDts>$([System.String]::Copy($([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(TsTetherTypesDir)'))))).Replace('\', '/'))</_TsTetherTypesDirForDts>
+      <_TsTetherGeneratedTsConfigForDts>$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(TsTetherGeneratedTsConfig)'))))</_TsTetherGeneratedTsConfigForDts>
+      <_TsTetherAssemblyForDts>@(IntermediateAssembly)</_TsTetherAssemblyForDts>
+    </PropertyGroup>
+
+    <Exec Condition="'$(_TsTetherAssemblyForDts)' != '' And Exists('$(_TsTetherAssemblyForDts)')"
+          Command="dotnet &quot;$(TsTetherDtsGenPath)&quot; --assembly &quot;$(_TsTetherAssemblyForDts)&quot; --project-dir &quot;$(MSBuildProjectDirectory)&quot; --out-dir &quot;$(_TsTetherTypesDirForDts)&quot; --tsconfig &quot;$(_TsTetherGeneratedTsConfigForDts)&quot;"
+          WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
+
+  <Target Name="_TsTetherPrepareTypeCheckInputs"
+          DependsOnTargets="_TsTetherValidateTools;TsTetherGenerateDeclarations"
+          Condition="'$(TsTetherEnabled)' == 'true' And '$(TsTetherTypeCheck)' == 'true' And '@(TsTetherSource)' != ''">
+    <ItemGroup>
+      <_TsTetherGeneratedDts Include="$(_TsTetherTypesDirFull)**\*.d.ts" Condition="Exists('$(_TsTetherTypesDirFull)')" />
+      <_TsTetherResolvedTypeCheckInput Include="@(_TsTetherTypeCheckInput)" />
+      <_TsTetherResolvedTypeCheckInput Include="@(_TsTetherGeneratedDts)" />
+      <_TsTetherResolvedTypeCheckInput Include="$(_TsTetherGeneratedTsConfigFull)" Condition="Exists('$(_TsTetherGeneratedTsConfigFull)')" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="TsTetherTypeCheck"
+          DependsOnTargets="_TsTetherPrepareTypeCheckInputs"
+          Condition="'$(TsTetherEnabled)' == 'true' And '$(TsTetherTypeCheck)' == 'true' And '@(TsTetherSource)' != ''"
+          Inputs="@(_TsTetherResolvedTypeCheckInput)"
+          Outputs="$(_TsTetherTypeCheckStampFileFull)">
+    <PropertyGroup>
+      <_TsTetherRunTsConfig>$(_TsTetherEffectiveTsConfig)</_TsTetherRunTsConfig>
+      <_TsTetherRunTsConfig Condition="'$(_TsTetherRunTsConfig)' == '' And Exists('$(_TsTetherGeneratedTsConfigFull)')">$(_TsTetherGeneratedTsConfigFull)</_TsTetherRunTsConfig>
+      <_TsTetherTscArgs Condition="'$(_TsTetherRunTsConfig)' != ''">--noEmit -p &quot;$(_TsTetherRunTsConfig)&quot;</_TsTetherTscArgs>
+      <_TsTetherTscArgs Condition="'$(_TsTetherRunTsConfig)' == ''">--noEmit --target ES2022 --module ESNext --moduleResolution bundler --strict @(TsTetherSource->'&quot;%(FullPath)&quot;', ' ')</_TsTetherTscArgs>
+    </PropertyGroup>
+
+    <!-- Do NOT set IgnoreExitCode="true": type errors must fail the build loudly. -->
+    <Exec Command="&quot;$(TsTetherTscPath)&quot; $(_TsTetherTscArgs)"
+          WorkingDirectory="$(MSBuildProjectDirectory)" />
+
+    <MakeDir Directories="$(_TsTetherIntermediateDirFull)" />
+    <Touch Files="$(_TsTetherTypeCheckStampFileFull)" AlwaysCreate="true" />
+
+    <ItemGroup>
+      <FileWrites Include="$(_TsTetherTypeCheckStampFileFull)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="TsTetherBundle"
+          DependsOnTargets="_TsTetherCleanupStaleOutputs;_TsTetherValidateTools;TsTetherTypeCheck"
+          Condition="'$(TsTetherEnabled)' == 'true' And '@(TsTetherSource)' != ''"
+          Inputs="%(TsTetherSource.FullPath);$(_TsTetherOptionsCacheFileFull)"
+          Outputs="%(TsTetherSource.OutputJsFile)">
+    <PropertyGroup>
+      <_TsTetherSourceMapArg Condition="'$(TsTetherSourceMap)' == 'true'"> --sourcemap</_TsTetherSourceMapArg>
+      <_TsTetherSourceMapArg Condition="'$(TsTetherSourceMap)' != 'true'"></_TsTetherSourceMapArg>
+      <_TsTetherMinifyArg Condition="'$(TsTetherMinify)' == 'true'"> --minify</_TsTetherMinifyArg>
+      <_TsTetherMinifyArg Condition="'$(TsTetherMinify)' != 'true'"></_TsTetherMinifyArg>
+      <_TsTetherOutputDirForItem>$([System.IO.Path]::GetDirectoryName('%(TsTetherSource.OutputJsFile)'))</_TsTetherOutputDirForItem>
+    </PropertyGroup>
+
+    <MakeDir Directories="$(_TsTetherOutputDirForItem)" />
+
+    <Exec Command="&quot;$(TsTetherEsbuildPath)&quot; &quot;%(TsTetherSource.FullPath)&quot; --bundle --format=esm --outfile=&quot;%(TsTetherSource.OutputJsFile)&quot;$(_TsTetherSourceMapArg)$(_TsTetherMinifyArg)"
+          WorkingDirectory="$(MSBuildProjectDirectory)" />
+
+    <ItemGroup>
+      <FileWrites Include="%(TsTetherSource.OutputJsFile)" />
+      <FileWrites Include="%(TsTetherSource.OutputMapFile)" Condition="'$(TsTetherSourceMap)' == 'true' And Exists('%(TsTetherSource.OutputMapFile)')" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_TsTetherWriteManifest"
+          DependsOnTargets="TsTetherBundle"
+          Condition="'$(TsTetherEnabled)' == 'true' And '@(TsTetherSource)' != ''">
+    <MakeDir Directories="$(_TsTetherIntermediateDirFull)" />
+
+    <WriteLinesToFile File="$(_TsTetherManifestFileFull)"
+                      Lines="@(_TsTetherExpectedOutput)"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+
+    <ItemGroup>
+      <FileWrites Include="$(_TsTetherManifestFileFull)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="TsTetherRegisterStaticWebAssets"
+          DependsOnTargets="ResolveCoreStaticWebAssets;_TsTetherCleanupStaleOutputs;TsTetherBundle;_TsTetherWriteManifest">
+    <ItemGroup Condition="'$(TsTetherEnabled)' == 'true' And '@(TsTetherSource)' != ''">
+      <_TsTetherJsCandidates Include="%(TsTetherSource.OutputJsFile)" Condition="Exists('%(TsTetherSource.OutputJsFile)')">
+        <RelativePath>%(TsTetherSource.RelativeJsPath)</RelativePath>
+        <OriginalItemSpec>%(TsTetherSource.FullPath)</OriginalItemSpec>
+      </_TsTetherJsCandidates>
+
+      <_TsTetherMapCandidates Include="%(TsTetherSource.OutputMapFile)" Condition="'$(TsTetherSourceMap)' == 'true' And Exists('%(TsTetherSource.OutputMapFile)')">
+        <RelativePath>%(TsTetherSource.RelativeMapPath)</RelativePath>
+        <OriginalItemSpec>%(TsTetherSource.FullPath)</OriginalItemSpec>
+      </_TsTetherMapCandidates>
+    </ItemGroup>
+
+    <!-- Register generated *.razor.js files as computed static web assets. -->
+    <DefineStaticWebAssets Condition="'@(_TsTetherJsCandidates)' != ''"
+                           CandidateAssets="@(_TsTetherJsCandidates)"
+                           SourceType="Computed"
+                           SourceId="$(PackageId)"
+                           BasePath="$(StaticWebAssetBasePath)"
+                           ContentRoot="$(_TsTetherOutDirFull)"
+                           AssetKind="All"
+                           AssetMode="All"
+                           AssetRole="Primary"
+                           AssetMergeSource="$(StaticWebAssetMergeTarget)"
+                           CopyToOutputDirectory="Never"
+                           CopyToPublishDirectory="PreserveNewest"
+                           FingerprintCandidates="$(StaticWebAssetsFingerprintContent)"
+                           FingerprintPatterns="@(StaticWebAssetFingerprintPattern)">
+      <Output TaskParameter="Assets" ItemName="_TsTetherJsAssets" />
+    </DefineStaticWebAssets>
+
+    <DefineStaticWebAssetEndpoints Condition="'@(_TsTetherJsAssets)' != ''"
+                                   CandidateAssets="@(_TsTetherJsAssets)"
+                                   ExistingEndpoints="@(StaticWebAssetEndpoint)"
+                                   ContentTypeMappings="@(StaticWebAssetContentTypeMapping)">
+      <Output TaskParameter="Endpoints" ItemName="_TsTetherJsEndpoints" />
+    </DefineStaticWebAssetEndpoints>
+
+    <ItemGroup Condition="'@(_TsTetherJsEndpoints)' != ''">
+      <_TsTetherAddScriptTypeProperty Include="Append">
+        <UpdateTarget>Property</UpdateTarget>
+        <Name>script-type</Name>
+        <Value>module</Value>
+      </_TsTetherAddScriptTypeProperty>
+    </ItemGroup>
+
+    <UpdateStaticWebAssetEndpoints Condition="'@(_TsTetherAddScriptTypeProperty)' != ''"
+                                   EndpointsToUpdate="@(_TsTetherJsEndpoints)"
+                                   AllEndpoints="@(_TsTetherJsEndpoints)"
+                                   Operations="@(_TsTetherAddScriptTypeProperty)">
+      <Output TaskParameter="UpdatedEndpoints" ItemName="_TsTetherJsEndpointsWithProperty" />
+    </UpdateStaticWebAssetEndpoints>
+
+    <!-- Register optional *.razor.js.map assets without script-type=module. -->
+    <DefineStaticWebAssets Condition="'@(_TsTetherMapCandidates)' != ''"
+                           CandidateAssets="@(_TsTetherMapCandidates)"
+                           SourceType="Computed"
+                           SourceId="$(PackageId)"
+                           BasePath="$(StaticWebAssetBasePath)"
+                           ContentRoot="$(_TsTetherOutDirFull)"
+                           AssetKind="All"
+                           AssetMode="All"
+                           AssetRole="Primary"
+                           AssetMergeSource="$(StaticWebAssetMergeTarget)"
+                           CopyToOutputDirectory="Never"
+                           CopyToPublishDirectory="PreserveNewest"
+                           FingerprintCandidates="$(StaticWebAssetsFingerprintContent)"
+                           FingerprintPatterns="@(StaticWebAssetFingerprintPattern)">
+      <Output TaskParameter="Assets" ItemName="_TsTetherMapAssets" />
+    </DefineStaticWebAssets>
+
+    <DefineStaticWebAssetEndpoints Condition="'@(_TsTetherMapAssets)' != ''"
+                                   CandidateAssets="@(_TsTetherMapAssets)"
+                                   ExistingEndpoints="@(StaticWebAssetEndpoint)"
+                                   ContentTypeMappings="@(StaticWebAssetContentTypeMapping)">
+      <Output TaskParameter="Endpoints" ItemName="_TsTetherMapEndpoints" />
+    </DefineStaticWebAssetEndpoints>
+
+    <ItemGroup Condition="'@(_TsTetherJsAssets)' != '' Or '@(_TsTetherMapAssets)' != ''">
+      <StaticWebAsset Include="@(_TsTetherJsAssets)" />
+      <StaticWebAsset Include="@(_TsTetherMapAssets)" />
+      <StaticWebAssetEndpoint Include="@(_TsTetherJsEndpointsWithProperty)" />
+      <StaticWebAssetEndpoint Include="@(_TsTetherMapEndpoints)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="TsTetherClean">
+    <RemoveDir Directories="$(IntermediateOutputPath)tstether\"
+               Condition="Exists('$(IntermediateOutputPath)tstether\')" />
+  </Target>
+</Project>

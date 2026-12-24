@@ -1,0 +1,91 @@
+name: Release to NuGet
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Pack and publish packages (Trusted Publishing)
+    runs-on: ubuntu-latest
+    # Requires a GitHub Environment named 'nuget-release' with required reviewers
+    # and a matching Trusted Publishing policy on nuget.org:
+    #   Repository Owner: MatinGhanbari
+    #   Repository: TsTether.Blazor
+    #   Workflow File: release.yml
+    #   Environment: nuget-release
+    # Set repository/environment variable NUGET_USER to your nuget.org profile name (NOT email).
+    environment: nuget-release
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10.0.x
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Setup .NET 11.0.x
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+          dotnet-quality: ga
+
+      - name: Verify NUGET_USER variable is configured
+        shell: bash
+        env:
+          NUGET_USER: "${{ vars.NUGET_USER }}"
+        run: |
+          if [ -z "$NUGET_USER" ]; then
+            echo "::error::Repository or environment variable NUGET_USER is empty. Set it to your nuget.org profile name (not email)."
+            exit 1
+          fi
+
+      - name: Fetch verified native tools
+        shell: bash
+        run: |
+          chmod +x ./scripts/fetch-tools.sh
+          ./scripts/fetch-tools.sh --include-tsc
+
+      - name: Build and run tests
+        run: |
+          dotnet build TsTether.Blazor.sln -c Release --nologo
+          dotnet test tests/TsTether.Blazor.Runtime.Tests/TsTether.Blazor.Runtime.Tests.csproj -c Release --no-build --nologo
+          dotnet test tests/TsTether.Blazor.Generator.Tests/TsTether.Blazor.Generator.Tests.csproj -c Release --no-build --nologo
+
+      - name: Pack all 4 packages
+        shell: bash
+        run: |
+          mkdir -p .artifacts
+          dotnet pack src/TsTether.Blazor.Runtime/TsTether.Blazor.Runtime.csproj -c Release -o .artifacts --no-build --nologo
+          dotnet pack src/TsTether.Blazor.Build/TsTether.Blazor.Build.csproj -c Release -o .artifacts --no-build --nologo
+          dotnet pack src/TsTether.Blazor.Generator/TsTether.Blazor.Generator.csproj -c Release -o .artifacts --no-build --nologo
+          dotnet pack src/TsTether.Blazor/TsTether.Blazor.csproj -c Release -o .artifacts --no-build --nologo
+          ls -lh .artifacts/
+
+      - name: NuGet login (OIDC Trusted Publishing)
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: "${{ vars.NUGET_USER }}"
+
+      - name: Push packages in dependency order
+        shell: bash
+        env:
+          NUGET_API_KEY: "${{ steps.login.outputs.NUGET_API_KEY }}"
+          NUGET_SOURCE: https://api.nuget.org/v3/index.json
+        run: |
+          # Push leaf packages first, then the metapackage last.
+          # Matching .snupkg symbol packages are pushed alongside .nupkg files when present.
+          dotnet nuget push ".artifacts/TsTether.Blazor.Runtime.*.nupkg" --api-key "$NUGET_API_KEY" --source "$NUGET_SOURCE" --skip-duplicate
+          dotnet nuget push ".artifacts/TsTether.Blazor.Build.*.nupkg" --api-key "$NUGET_API_KEY" --source "$NUGET_SOURCE" --skip-duplicate
+          dotnet nuget push ".artifacts/TsTether.Blazor.Generator.*.nupkg" --api-key "$NUGET_API_KEY" --source "$NUGET_SOURCE" --skip-duplicate
+          dotnet nuget push ".artifacts/TsTether.Blazor.[0-9]*.nupkg" --api-key "$NUGET_API_KEY" --source "$NUGET_SOURCE" --skip-duplicate

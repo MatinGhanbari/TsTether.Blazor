@@ -1,0 +1,6 @@
+<Project>
+  <!-- Central package management is intentionally disabled for samples/ so each sample csproj pins versions explicitly. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+</Project>

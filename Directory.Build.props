@@ -1,0 +1,18 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true' Or '$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <Authors>Matin Ghanbari</Authors>
+    <RepositoryUrl>https://github.com/MatinGhanbari/TsTether.Blazor</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/MatinGhanbari/TsTether.Blazor</PackageProjectUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReleaseNotes>Initial 0.x preview release of TsTether.Blazor with colocated *.razor.ts bundling, typed contracts, and AOT-compatible runtime lifecycle management.</PackageReleaseNotes>
+    <Version>0.2.0-preview.1</Version>
+  </PropertyGroup>
+</Project>

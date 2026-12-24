@@ -1,0 +1,16 @@
+@inherits LayoutComponentBase
+
+<div class="tt-shell">
+    <header class="tt-topbar">
+        <a class="tt-brand" href="/">TsTether.Blazor Sample</a>
+        <nav class="tt-nav" aria-label="Render mode navigation">
+            <a href="/server" data-testid="nav-server">Server</a>
+            <a href="/wasm" data-testid="nav-wasm">WebAssembly</a>
+            <a href="/auto" data-testid="nav-auto">Auto</a>
+            <a href="/other" data-testid="nav-other">Other (0 charts)</a>
+        </nav>
+    </header>
+    <main class="tt-main">
+        @Body
+    </main>
+</div>

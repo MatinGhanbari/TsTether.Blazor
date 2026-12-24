@@ -1,0 +1,44 @@
+<Project>
+  <PropertyGroup>
+    <!-- Prevent double-compilation if a consumer also installs Microsoft.TypeScript.MSBuild. -->
+    <TypeScriptCompileBlocked Condition="'$(TypeScriptCompileBlocked)' == ''">true</TypeScriptCompileBlocked>
+
+    <!-- Core TsTether defaults. Path and Configuration-derived defaults are resolved in .targets
+         after Microsoft.NET.Sdk sets IntermediateOutputPath and Configuration. -->
+    <TsTetherEnabled Condition="'$(TsTetherEnabled)' == ''">true</TsTetherEnabled>
+    <TsTetherEnableDefaultItems Condition="'$(TsTetherEnableDefaultItems)' == ''">true</TsTetherEnableDefaultItems>
+    <TsTetherTypeCheck Condition="'$(TsTetherTypeCheck)' == ''">true</TsTetherTypeCheck>
+
+    <!-- Detect host OS/architecture for future bundled tool lookup. -->
+    <_TsTetherOsArch>$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString())</_TsTetherOsArch>
+    <_TsTetherRuntimeId>$([System.Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier)</_TsTetherRuntimeId>
+    <_TsTetherIsMusl>false</_TsTetherIsMusl>
+    <_TsTetherIsMusl Condition="$([MSBuild]::IsOSPlatform('Linux')) And ($([System.String]::Copy('$(_TsTetherRuntimeId)').Contains('musl')) Or Exists('/lib/ld-musl-x86_64.so.1'))">true</_TsTetherIsMusl>
+
+    <_TsTetherRid Condition="'$(_TsTetherRid)' == '' And $([MSBuild]::IsOSPlatform('Windows')) And '$(_TsTetherOsArch)' == 'X64'">win-x64</_TsTetherRid>
+    <_TsTetherRid Condition="'$(_TsTetherRid)' == '' And $([MSBuild]::IsOSPlatform('Windows')) And '$(_TsTetherOsArch)' == 'Arm64'">win-arm64</_TsTetherRid>
+    <_TsTetherRid Condition="'$(_TsTetherRid)' == '' And $([MSBuild]::IsOSPlatform('Linux')) And '$(_TsTetherIsMusl)' == 'true' And '$(_TsTetherOsArch)' == 'X64'">linux-musl-x64</_TsTetherRid>
+    <_TsTetherRid Condition="'$(_TsTetherRid)' == '' And $([MSBuild]::IsOSPlatform('Linux')) And '$(_TsTetherIsMusl)' != 'true' And '$(_TsTetherOsArch)' == 'X64'">linux-x64</_TsTetherRid>
+    <_TsTetherRid Condition="'$(_TsTetherRid)' == '' And $([MSBuild]::IsOSPlatform('Linux')) And '$(_TsTetherIsMusl)' != 'true' And '$(_TsTetherOsArch)' == 'Arm64'">linux-arm64</_TsTetherRid>
+    <_TsTetherRid Condition="'$(_TsTetherRid)' == '' And $([MSBuild]::IsOSPlatform('OSX')) And '$(_TsTetherOsArch)' == 'X64'">osx-x64</_TsTetherRid>
+    <_TsTetherRid Condition="'$(_TsTetherRid)' == '' And $([MSBuild]::IsOSPlatform('OSX')) And '$(_TsTetherOsArch)' == 'Arm64'">osx-arm64</_TsTetherRid>
+
+    <_TsTetherEsbuildExeName Condition="$([MSBuild]::IsOSPlatform('Windows'))">esbuild.exe</_TsTetherEsbuildExeName>
+    <_TsTetherEsbuildExeName Condition="!$([MSBuild]::IsOSPlatform('Windows'))">esbuild</_TsTetherEsbuildExeName>
+    <_TsTetherTscExeName Condition="$([MSBuild]::IsOSPlatform('Windows'))">tsc.exe</_TsTetherTscExeName>
+    <_TsTetherTscExeName Condition="!$([MSBuild]::IsOSPlatform('Windows'))">tsc</_TsTetherTscExeName>
+
+    <_TsTetherPackageRid>$(_TsTetherRid)</_TsTetherPackageRid>
+    <!-- Both linux-x64 esbuild 0.28.2 and tsc 7.1.2 are static ELF64 binaries (no PT_INTERP / no glibc dependency),
+         so linux-musl-x64 falls back to tools/runtimes/linux-x64/. -->
+    <_TsTetherPackageRid Condition="'$(_TsTetherRid)' == 'linux-musl-x64'">linux-x64</_TsTetherPackageRid>
+    <_TsTetherPackageToolsDir Condition="'$(_TsTetherPackageRid)' != ''">$([MSBuild]::EnsureTrailingSlash($([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\tools\runtimes\$(_TsTetherPackageRid)\'))))</_TsTetherPackageToolsDir>
+
+    <TsTetherEsbuildPath Condition="'$(TsTetherEsbuildPath)' == '' And '$(_TsTetherPackageToolsDir)' != ''">$(_TsTetherPackageToolsDir)$(_TsTetherEsbuildExeName)</TsTetherEsbuildPath>
+    <TsTetherTscPath Condition="'$(TsTetherTscPath)' == '' And '$(_TsTetherPackageToolsDir)' != ''">$(_TsTetherPackageToolsDir)$(_TsTetherTscExeName)</TsTetherTscPath>
+
+    <_TsTetherDtsGenTfm Condition="'$(NETCoreSdkVersion)' != '' And $([System.String]::Copy('$(NETCoreSdkVersion)').StartsWith('11.'))">net11.0</_TsTetherDtsGenTfm>
+    <_TsTetherDtsGenTfm Condition="'$(_TsTetherDtsGenTfm)' == ''">net10.0</_TsTetherDtsGenTfm>
+    <TsTetherDtsGenPath Condition="'$(TsTetherDtsGenPath)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\tools\dtsgen\$(_TsTetherDtsGenTfm)\TsTether.Blazor.DtsGen.dll'))</TsTetherDtsGenPath>
+  </PropertyGroup>
+</Project>

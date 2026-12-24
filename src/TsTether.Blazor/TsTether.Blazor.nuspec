@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+  <metadata>
+    <id>TsTether.Blazor</id>
+    <version>$version$</version>
+    <authors>Matin Ghanbari</authors>
+    <license type="file">LICENSE</license>
+    <icon>icon.png</icon>
+    <readme>README.md</readme>
+    <projectUrl>https://github.com/MatinGhanbari/TsTether.Blazor</projectUrl>
+    <repository type="git" url="https://github.com/MatinGhanbari/TsTether.Blazor" />
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <description>One-command metapackage for TsTether.Blazor: installs TsTether.Blazor.Runtime, TsTether.Blazor.Build (bundled native esbuild 0.28.2 + typescript 7.1.2 + DtsGen), and TsTether.Blazor.Generator (typed C# to TypeScript contracts).</description>
+    <releaseNotes>Preview 0.1.0-preview.1 metapackage referencing TsTether.Blazor.Runtime (0.1.0-preview.1), TsTether.Blazor.Build (0.2.0-preview.1), and TsTether.Blazor.Generator (0.3.0-preview.1).</releaseNotes>
+    <tags>blazor jsinterop typescript esbuild source-generator msbuild metapackage</tags>
+    <dependencies>
+      <group targetFramework="net10.0">
+        <dependency id="TsTether.Blazor.Runtime" version="0.1.0-preview.1" include="All" />
+        <dependency id="TsTether.Blazor.Build" version="0.2.0-preview.1" include="All" />
+        <dependency id="TsTether.Blazor.Generator" version="0.3.0-preview.1" include="All" />
+      </group>
+      <group targetFramework="net11.0">
+        <dependency id="TsTether.Blazor.Runtime" version="0.1.0-preview.1" include="All" />
+        <dependency id="TsTether.Blazor.Build" version="0.2.0-preview.1" include="All" />
+        <dependency id="TsTether.Blazor.Generator" version="0.3.0-preview.1" include="All" />
+      </group>
+    </dependencies>
+  </metadata>
+  <files>
+    <file src="..\..\README.md" target="README.md" />
+    <file src="..\..\LICENSE" target="LICENSE" />
+    <file src="..\..\assets\icon.png" target="icon.png" />
+  </files>
+</package>

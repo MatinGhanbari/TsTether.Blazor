@@ -1,0 +1,17 @@
+@page "/"
+
+<PageTitle>TsTether.Blazor Sample</PageTitle>
+
+<h1>TsTether.Blazor Realtime Chart Sample</h1>
+<p class="tt-lead">
+    Pure HTML5 Canvas charts powered by colocated <code>*.razor.ts</code> modules,
+    typed <code>[JsContract]</code> / <code>[JsEvents]</code> interfaces, and the
+    single <code>TsTether.Blazor</code> metapackage.
+</p>
+
+<ul class="tt-home-list">
+    <li><a href="/server">InteractiveServer</a> — two independent live charts running on a SignalR circuit.</li>
+    <li><a href="/wasm">InteractiveWebAssembly</a> — two independent live charts running in the browser WASM runtime.</li>
+    <li><a href="/auto">InteractiveAuto</a> — Server first, then WebAssembly once downloaded.</li>
+    <li><a href="/other">Other page</a> — zero charts mounted, used to verify clean disposal via <code>window.__tsTetherDiag</code>.</li>
+</ul>

@@ -1,0 +1,12 @@
+@page "/server"
+@rendermode InteractiveServer
+
+<PageTitle>Server Charts - TsTether.Blazor</PageTitle>
+
+<h1>InteractiveServer</h1>
+<p class="tt-lead">Two concurrent <code>&lt;RealtimeChart&gt;</code> instances with independent live feeds.</p>
+
+<div class="tt-grid">
+    <RealtimeChart Title="Chart A — Throughput" TestId="chart-a" StrokeColor="#38bdf8" Seed="11" IntervalMs="850" Baseline="55" />
+    <RealtimeChart Title="Chart B — Latency" TestId="chart-b" StrokeColor="#a78bfa" Seed="29" IntervalMs="1150" Baseline="38" />
+</div>

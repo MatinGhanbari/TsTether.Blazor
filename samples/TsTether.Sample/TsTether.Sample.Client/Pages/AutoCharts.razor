@@ -1,0 +1,12 @@
+@page "/auto"
+@rendermode InteractiveAuto
+
+<PageTitle>Auto Charts - TsTether.Blazor</PageTitle>
+
+<h1>InteractiveAuto</h1>
+<p class="tt-lead">Two concurrent <code>&lt;RealtimeChart&gt;</code> instances using Server then WebAssembly.</p>
+
+<div class="tt-grid">
+    <RealtimeChart Title="Chart A — Requests" TestId="chart-a" StrokeColor="#34d399" Seed="83" IntervalMs="900" Baseline="70" />
+    <RealtimeChart Title="Chart B — Errors" TestId="chart-b" StrokeColor="#fbbf24" Seed="107" IntervalMs="1200" Baseline="18" />
+</div>

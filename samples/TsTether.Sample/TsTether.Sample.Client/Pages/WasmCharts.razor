@@ -1,0 +1,12 @@
+@page "/wasm"
+@rendermode InteractiveWebAssembly
+
+<PageTitle>WebAssembly Charts - TsTether.Blazor</PageTitle>
+
+<h1>InteractiveWebAssembly</h1>
+<p class="tt-lead">Two concurrent <code>&lt;RealtimeChart&gt;</code> instances running entirely client-side.</p>
+
+<div class="tt-grid">
+    <RealtimeChart Title="Chart A — CPU Load" TestId="chart-a" StrokeColor="#22d3ee" Seed="43" IntervalMs="800" Baseline="48" />
+    <RealtimeChart Title="Chart B — Memory" TestId="chart-b" StrokeColor="#f472b6" Seed="71" IntervalMs="1050" Baseline="64" />
+</div>

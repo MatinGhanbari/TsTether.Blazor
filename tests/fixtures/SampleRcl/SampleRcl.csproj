@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net10.0</TargetFramework>
+    <PackageId>SampleRcl</PackageId>
+    <Version>1.0.0</Version>
+    <AddRazorSupportForMvc>false</AddRazorSupportForMvc>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="TsTether.Blazor.Build" Version="0.2.0-preview.1" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

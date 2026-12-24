@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net10.0</TargetFramework>
+    <PackageId>SampleApp</PackageId>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SampleRcl\SampleRcl.csproj" />
+    <PackageReference Include="TsTether.Blazor.Build" Version="0.2.0-preview.1" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

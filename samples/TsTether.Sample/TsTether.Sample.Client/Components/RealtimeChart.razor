@@ -1,0 +1,243 @@
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<section class="tt-chart-card" data-testid="@TestId">
+    <header class="tt-chart-header">
+        <div>
+            <h2>@Title</h2>
+            <p class="tt-chart-meta">
+                Points: @_points.Count
+                &middot;
+                Selected:
+                <strong data-testid="@($"{TestId}-selected")">
+                    @(_selectedIndex >= 0 ? $"#{_selectedIndex} ({_selectedValue:F1})" : "none")
+                </strong>
+            </p>
+        </div>
+        <div class="tt-chart-actions">
+            <button type="button"
+                    class="tt-btn"
+                    data-testid="@($"{TestId}-push")"
+                    @onclick="PushManualPointAsync">
+                Push point
+            </button>
+            <button type="button"
+                    class="tt-btn tt-btn-secondary"
+                    data-testid="@($"{TestId}-toggle")"
+                    aria-pressed="@_isRunning.ToString().ToLowerInvariant()"
+                    @onclick="ToggleStream">
+                @(_isRunning ? "Pause" : "Resume")
+            </button>
+        </div>
+    </header>
+
+    <div class="tt-chart-host" @ref="_host"></div>
+</section>
+
+@code {
+    private const int MaxPoints = 24;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "Chart";
+
+    [Parameter, EditorRequired]
+    public string TestId { get; set; } = "chart";
+
+    [Parameter]
+    public string StrokeColor { get; set; } = "#38bdf8";
+
+    [Parameter]
+    public int Seed { get; set; } = 1;
+
+    [Parameter]
+    public int IntervalMs { get; set; } = 900;
+
+    [Parameter]
+    public double Baseline { get; set; } = 50;
+
+    private ElementReference _host;
+    private RealtimeChartJsClient? _chart;
+    private readonly List<ChartPoint> _points = [];
+    private CancellationTokenSource? _streamCts;
+    private Task? _streamTask;
+    private int _tick;
+    private bool _isRunning = true;
+    private bool _isDisposed;
+    private int _selectedIndex = -1;
+    private double _selectedValue;
+
+    protected override void OnInitialized()
+    {
+        var rng = new Random(Seed);
+        var current = Baseline;
+        for (var i = 0; i < 12; i++)
+        {
+            current = NextValue(current, rng);
+            _points.Add(new ChartPoint($"t{i}", Math.Round(current, 1)));
+        }
+        _tick = _points.Count;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _isDisposed)
+        {
+            return;
+        }
+
+        // StartAsync is called strictly inside OnAfterRenderAsync (never during prerender).
+        _chart = await RealtimeChartJsInterop.StartAsync(
+            JS,
+            "./Components/RealtimeChart.razor.js",
+            _host,
+            new EventBridge(this));
+
+        if (_isDisposed)
+        {
+            await _chart.DisposeAsync();
+            return;
+        }
+
+        await _chart.SetData(_points.ToArray(), Title, StrokeColor);
+        StartStreamLoop();
+    }
+
+    private void StartStreamLoop()
+    {
+        if (_streamCts is not null || _isDisposed)
+        {
+            return;
+        }
+
+        _streamCts = new CancellationTokenSource();
+        var token = _streamCts.Token;
+        _streamTask = RunStreamAsync(token);
+    }
+
+    private async Task RunStreamAsync(CancellationToken token)
+    {
+        var rng = new Random(Seed + 997);
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(Math.Max(250, IntervalMs)));
+
+        try
+        {
+            while (await timer.WaitForNextTickAsync(token))
+            {
+                if (!_isRunning || _isDisposed || _chart is null)
+                {
+                    continue;
+                }
+
+                await InvokeAsync(async () =>
+                {
+                    if (!_isRunning || _isDisposed || _chart is null)
+                    {
+                        return;
+                    }
+
+                    await AppendNextPointAsync(rng);
+                });
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected on disposal.
+        }
+    }
+
+    private async Task PushManualPointAsync()
+    {
+        if (_isDisposed || _chart is null)
+        {
+            return;
+        }
+
+        var rng = new Random(Seed + (_tick * 31));
+        await AppendNextPointAsync(rng);
+    }
+
+    private async Task AppendNextPointAsync(Random rng)
+    {
+        if (_chart is null || _isDisposed)
+        {
+            return;
+        }
+
+        var lastVal = _points.Count > 0 ? _points[^1].Value : Baseline;
+        var next = new ChartPoint($"t{_tick++}", Math.Round(NextValue(lastVal, rng), 1));
+        _points.Add(next);
+        while (_points.Count > MaxPoints)
+        {
+            _points.RemoveAt(0);
+            if (_selectedIndex >= 0)
+            {
+                _selectedIndex--;
+            }
+        }
+
+        await _chart.AppendPoint(next, MaxPoints);
+        StateHasChanged();
+    }
+
+    private void ToggleStream()
+    {
+        _isRunning = !_isRunning;
+    }
+
+    private double NextValue(double current, Random rng)
+    {
+        var delta = (rng.NextDouble() - 0.48) * 14.0;
+        var pull = (Baseline - current) * 0.12;
+        return Math.Clamp(current + delta + pull, 5.0, 120.0);
+    }
+
+    private Task HandlePointSelectedAsync(int index, double value)
+    {
+        if (_isDisposed)
+        {
+            return Task.CompletedTask;
+        }
+
+        _selectedIndex = index;
+        _selectedValue = value;
+        return InvokeAsync(StateHasChanged);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        _isDisposed = true;
+
+        if (_streamCts is not null)
+        {
+            await _streamCts.CancelAsync();
+            if (_streamTask is not null)
+            {
+                try
+                {
+                    await _streamTask;
+                }
+                catch (OperationCanceledException)
+                {
+                }
+            }
+            _streamCts.Dispose();
+            _streamCts = null;
+        }
+
+        if (_chart is not null)
+        {
+            await _chart.DisposeAsync();
+            _chart = null;
+        }
+    }
+
+    private sealed class EventBridge(RealtimeChart owner) : IRealtimeChartEvents
+    {
+        public Task OnPointSelected(int index, double value) => owner.HandlePointSelectedAsync(index, value);
+    }
+}

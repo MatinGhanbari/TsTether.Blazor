@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <PackageId>TsTether.Blazor.Build</PackageId>
+    <Description>Zero-dependency MSBuild build targets for colocated Blazor *.razor.ts modules, bundling native esbuild 0.28.2 (MIT) and typescript 7.1.2 (Apache-2.0) binaries for win/linux/osx x64 and arm64.</Description>
+    <PackageTags>blazor;typescript;esbuild;msbuild;staticwebassets;razor</PackageTags>
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeSymbols>false</IncludeSymbols>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>$(NoWarn);NU5128;CS2008</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="buildTransitive\TsTether.Blazor.Build.props" Pack="true" PackagePath="buildTransitive\" />
+    <None Include="buildTransitive\TsTether.Blazor.Build.targets" Pack="true" PackagePath="buildTransitive\" />
+    <None Include="tools\runtimes\**\*" Pack="true" PackagePath="tools/runtimes/" />
+    <None Include="tools\licenses\**\*" Pack="true" PackagePath="tools/licenses/" />
+    <None Include="..\TsTether.Blazor.DtsGen\bin\$(Configuration)\net10.0\TsTether.Blazor.DtsGen.*" Pack="true" PackagePath="tools/dtsgen/net10.0/" />
+    <None Include="..\TsTether.Blazor.DtsGen\bin\$(Configuration)\net11.0\TsTether.Blazor.DtsGen.*" Pack="true" PackagePath="tools/dtsgen/net11.0/" />
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" Link="README.md" />
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" Link="LICENSE" />
+    <None Include="..\..\assets\icon.png" Pack="true" PackagePath="\" Link="icon.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TsTether.Blazor.DtsGen\TsTether.Blazor.DtsGen.csproj"
+                      ReferenceOutputAssembly="false"
+                      Private="false"
+                      SkipGetTargetFrameworkProperties="true"
+                      GlobalPropertiesToRemove="TargetFramework" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <PackageLicenseExpression></PackageLicenseExpression>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReleaseNotes>Preview 0.2.0-preview.1: Pure MSBuild targets bundling native esbuild 0.28.2 (MIT), typescript 7.1.2 (Apache-2.0), and TsTether.Blazor.DtsGen across 6 platforms.</PackageReleaseNotes>
+  </PropertyGroup>
+</Project>
