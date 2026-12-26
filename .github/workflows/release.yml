@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -73,7 +74,18 @@ jobs:
         run: |
           # Push leaf packages first, then the metapackage last.
           # Matching .snupkg symbol packages are pushed alongside .nupkg files when present.
-          dotnet nuget push ".artifacts/TsTether.Blazor.Runtime.*.nupkg" --api-key "$NUGET_API_KEY" --source "$NUGET_SOURCE" --skip-duplicate
-          dotnet nuget push ".artifacts/TsTether.Blazor.Build.*.nupkg" --api-key "$NUGET_API_KEY" --source "$NUGET_SOURCE" --skip-duplicate
-          dotnet nuget push ".artifacts/TsTether.Blazor.Generator.*.nupkg" --api-key "$NUGET_API_KEY" --source "$NUGET_SOURCE" --skip-duplicate
-          dotnet nuget push ".artifacts/TsTether.Blazor.[0-9]*.nupkg" --api-key "$NUGET_API_KEY" --source "$NUGET_SOURCE" --skip-duplicate
+          shopt -s nullglob
+          push_pkg() {
+            local pattern="$1"
+            local label="$2"
+            local matches=($pattern)
+            if [ ${#matches[@]} -eq 0 ]; then
+              echo "::error::Missing package for ${label} (pattern: ${pattern})"
+              exit 1
+            fi
+            dotnet nuget push "${matches[@]}" --api-key "$NUGET_API_KEY" --source "$NUGET_SOURCE" --skip-duplicate
+          }
+          push_pkg ".artifacts/TsTether.Blazor.Runtime.*.nupkg" "TsTether.Blazor.Runtime"
+          push_pkg ".artifacts/TsTether.Blazor.Build.*.nupkg" "TsTether.Blazor.Build"
+          push_pkg ".artifacts/TsTether.Blazor.Generator.*.nupkg" "TsTether.Blazor.Generator"
+          push_pkg ".artifacts/TsTether.Blazor.[0-9]*.nupkg" "TsTether.Blazor"
