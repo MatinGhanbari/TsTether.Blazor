@@ -83,26 +83,20 @@ try {
   $modeLabel = if ($UseFakeTools) { "FAKE TOOLS" } else { "REAL BUNDLED BINARIES" }
   Write-Host "=== Running TsTether.Blazor.Build smoke tests ($modeLabel, SDK=$activeSdk, TFM=$TargetFramework) ==="
 
-  # Isolated NuGet config + cache (zero network feeds; read-only fallback only for SDK-internal packs)
+  # Isolated cache: local project packages only from this run; SDK assets only from NuGet.org.
   $env:NUGET_PACKAGES = $NugetCache
-  $userCache = Join-Path $env:USERPROFILE ".nuget\packages"
-  $fallbackXml = if (Test-Path $userCache) {
-    @"
-  <fallbackPackageFolders>
-    <add key="readonly-user-cache" value="$userCache" />
-  </fallbackPackageFolders>
-"@
-  } else {
-    ""
-  }
   $nugetXml = @"
 <?xml version="1.0" encoding="utf-8"?>
 <configuration>
   <packageSources>
     <clear />
     <add key="local-tstether" value="$LocalFeed" />
+    <add key="nuget-org" value="https://api.nuget.org/v3/index.json" />
   </packageSources>
-$fallbackXml
+  <packageSourceMapping>
+    <packageSource key="local-tstether"><package pattern="TsTether.Blazor.*" /></packageSource>
+    <packageSource key="nuget-org"><package pattern="Microsoft.AspNetCore.App.Internal.Assets" /></packageSource>
+  </packageSourceMapping>
 </configuration>
 "@
   Set-Content -Path $NugetConfig -Value $nugetXml -Encoding UTF8
@@ -118,6 +112,16 @@ $fallbackXml
   Invoke-DotNet -DotNetArgs @("pack", $BuildProj, "-c", "Release", "-o", $LocalFeed, "--nologo") | Out-Null
   $nupkg = Get-ChildItem -Path $LocalFeed -Filter "TsTether.Blazor.Build.*.nupkg" | Select-Object -First 1
   if (-not $nupkg) { throw "Packed nupkg not found in $LocalFeed" }
+
+  # Seed the isolated cache through NuGet without the user-cache fallback, so the
+  # fixture cannot accidentally use an older package with the same version.
+  $seedDir = Join-Path $RunRoot 'seed'
+  New-Item -ItemType Directory -Path $seedDir -Force | Out-Null
+  $seedConfig = Join-Path $seedDir 'NuGet.Config'
+  Set-Content $seedConfig "<configuration><packageSources><clear /><add key='local' value='$LocalFeed' /></packageSources><fallbackPackageFolders><clear /></fallbackPackageFolders></configuration>" -Encoding UTF8
+  $seedProj = Join-Path $seedDir 'Seed.csproj'
+  Set-Content $seedProj '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup><ItemGroup><PackageReference Include="TsTether.Blazor.Build" Version="0.2.0-preview.1" /></ItemGroup></Project>' -Encoding UTF8
+  Invoke-DotNet -DotNetArgs @('restore', $seedProj, '--configfile', $seedConfig, '--packages', $NugetCache, '--nologo') -WorkingDirectory $seedDir | Out-Null
 
   Add-Type -AssemblyName System.IO.Compression.FileSystem
   $zip = [System.IO.Compression.ZipFile]::OpenRead($nupkg.FullName)

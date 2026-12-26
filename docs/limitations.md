@@ -24,4 +24,18 @@ This document tracks intentional scope boundaries and current `0.x-preview` limi
 
 - **Alpine / `linux-musl-x64`:** npm does not publish separate `linux-musl-x64` binaries for `esbuild` or `typescript`. `TsTether.Blazor.Build.props` maps `linux-musl-x64` to `tools/runtimes/linux-x64/` because both `linux-x64` binaries are static ELF64 executables (no `PT_INTERP` / no glibc dependency). Real container execution is verified in CI via the `alpine-musl-check` job.
 - **Unlisted OS/architecture:** Hosts outside `win-x64`, `win-arm64`, `linux-x64`, `linux-musl-x64`, `linux-arm64`, `osx-x64`, and `osx-arm64` trigger `TTB003` unless `TsTetherEsbuildPath` (and `TsTetherTscPath` when `TsTetherTypeCheck=true`) are overridden.
-- **End-to-end browser verification:** Live Playwright browser tests across Server, WebAssembly, and Auto (including navigation leak checks) are tracked for the next verification milestone.
+- **End-to-end browser verification:** Local Chromium tests cover interactive Server, WebAssembly, and Auto, including Auto after WebAssembly warm-up and refresh, repeated navigation and cleanup, and a disconnected Server connection followed by recovery in a fresh page. The Playwright suite has not been verified in CI or on other browsers.
+
+## Running the browser tests locally
+
+From a clean checkout, first follow the [README verification steps](../README.md#verification) to fetch the native tools and pack all four packages into `.artifacts`. The sample restores the local metapackage from that directory. Then run the following from the repository root on Windows:
+
+```powershell
+dotnet build samples/TsTether.Sample/TsTether.Sample.Server/TsTether.Sample.Server.csproj -c Release
+dotnet build tests/TsTether.Blazor.PlaywrightTests/TsTether.Blazor.PlaywrightTests.csproj -c Release
+# If a compatible Chromium is not already installed:
+powershell -NoProfile -File tests/TsTether.Blazor.PlaywrightTests/bin/Release/net10.0/playwright.ps1 install chromium
+dotnet test tests/TsTether.Blazor.PlaywrightTests/TsTether.Blazor.PlaywrightTests.csproj -c Release --nologo
+```
+
+The fixture publishes the sample with `--no-restore`, so the sample build above must succeed first. These steps describe the expected clean-checkout setup; the entire sequence has not yet been independently verified from a clean checkout.
