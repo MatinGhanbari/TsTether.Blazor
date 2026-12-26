@@ -83,26 +83,20 @@ try {
   $modeLabel = if ($UseFakeTools) { "FAKE TOOLS" } else { "REAL BUNDLED BINARIES" }
   Write-Host "=== Running TsTether.Blazor.Build smoke tests ($modeLabel, SDK=$activeSdk, TFM=$TargetFramework) ==="
 
-  # Isolated NuGet config + cache (zero network feeds; read-only fallback only for SDK-internal packs)
+  # Isolated cache: local project packages only from this run; SDK assets only from NuGet.org.
   $env:NUGET_PACKAGES = $NugetCache
-  $userCache = Join-Path $env:USERPROFILE ".nuget\packages"
-  $fallbackXml = if (Test-Path $userCache) {
-    @"
-  <fallbackPackageFolders>
-    <add key="readonly-user-cache" value="$userCache" />
-  </fallbackPackageFolders>
-"@
-  } else {
-    ""
-  }
   $nugetXml = @"
 <?xml version="1.0" encoding="utf-8"?>
 <configuration>
   <packageSources>
     <clear />
     <add key="local-tstether" value="$LocalFeed" />
+    <add key="nuget-org" value="https://api.nuget.org/v3/index.json" />
   </packageSources>
-$fallbackXml
+  <packageSourceMapping>
+    <packageSource key="local-tstether"><package pattern="TsTether.Blazor.*" /></packageSource>
+    <packageSource key="nuget-org"><package pattern="Microsoft.AspNetCore.App.Internal.Assets" /></packageSource>
+  </packageSourceMapping>
 </configuration>
 "@
   Set-Content -Path $NugetConfig -Value $nugetXml -Encoding UTF8
