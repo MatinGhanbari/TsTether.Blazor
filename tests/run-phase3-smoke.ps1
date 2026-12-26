@@ -109,9 +109,9 @@ try {
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="TsTether.Blazor.Runtime" Version="0.1.0-preview.1" />
-    <PackageReference Include="TsTether.Blazor.Generator" Version="0.3.0-preview.1" PrivateAssets="all" />
-    <PackageReference Include="TsTether.Blazor.Build" Version="0.2.0-preview.1" PrivateAssets="all" />
+    <PackageReference Include="TsTether.Blazor.Runtime" Version="0.4.0-preview.1" />
+    <PackageReference Include="TsTether.Blazor.Generator" Version="0.4.0-preview.1" PrivateAssets="all" />
+    <PackageReference Include="TsTether.Blazor.Build" Version="0.4.0-preview.1" PrivateAssets="all" />
   </ItemGroup>
 </Project>
 "@

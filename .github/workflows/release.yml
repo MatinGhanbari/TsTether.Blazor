@@ -10,18 +10,12 @@ permissions:
 
 jobs:
   publish:
-    name: Pack and publish packages (Trusted Publishing)
+    name: Pack and publish packages
     runs-on: ubuntu-latest
     # Requires a GitHub Environment named 'nuget-release' with required reviewers
-    # and a matching Trusted Publishing policy on nuget.org:
-    #   Repository Owner: MatinGhanbari
-    #   Repository: TsTether.Blazor
-    #   Workflow File: release.yml
-    #   Environment: nuget-release
-    # Set repository/environment variable NUGET_USER to your nuget.org profile name (NOT email).
+    # and repository/environment secret NUGET_API_KEY containing a valid nuget.org API key.
     environment: nuget-release
     permissions:
-      id-token: write
       contents: read
 
     steps:
@@ -39,13 +33,13 @@ jobs:
           dotnet-version: "11.0.x"
           dotnet-quality: ga
 
-      - name: Verify NUGET_USER variable is configured
+      - name: Verify NUGET_API_KEY secret is configured
         shell: bash
         env:
-          NUGET_USER: "${{ vars.NUGET_USER }}"
+          NUGET_API_KEY: "${{ secrets.NUGET_API_KEY }}"
         run: |
-          if [ -z "$NUGET_USER" ]; then
-            echo "::error::Repository or environment variable NUGET_USER is empty. Set it to your nuget.org profile name (not email)."
+          if [ -z "$NUGET_API_KEY" ]; then
+            echo "::error::Secret NUGET_API_KEY is empty. Add a NuGet.org API key under Settings -> Secrets and variables -> Actions."
             exit 1
           fi
 
@@ -66,21 +60,15 @@ jobs:
         run: |
           mkdir -p .artifacts
           dotnet pack src/TsTether.Blazor.Runtime/TsTether.Blazor.Runtime.csproj -c Release -o .artifacts --no-build --nologo
-          dotnet pack src/TsTether.Blazor.Build/TsTether.Blazor.Build.csproj -c Release -o .artifacts --no-build --nologo
+          dotnet pack src/TsTether.Blazor.Build/TsTether.Blazor.Build.csproj -c Release -o .artifacts --nologo
           dotnet pack src/TsTether.Blazor.Generator/TsTether.Blazor.Generator.csproj -c Release -o .artifacts --no-build --nologo
           dotnet pack src/TsTether.Blazor/TsTether.Blazor.csproj -c Release -o .artifacts --no-build --nologo
           ls -lh .artifacts/
 
-      - name: NuGet login (OIDC Trusted Publishing)
-        id: login
-        uses: NuGet/login@v1
-        with:
-          user: "${{ vars.NUGET_USER }}"
-
       - name: Push packages in dependency order
         shell: bash
         env:
-          NUGET_API_KEY: "${{ steps.login.outputs.NUGET_API_KEY }}"
+          NUGET_API_KEY: "${{ secrets.NUGET_API_KEY }}"
           NUGET_SOURCE: https://api.nuget.org/v3/index.json
         run: |
           # Push leaf packages first, then the metapackage last.

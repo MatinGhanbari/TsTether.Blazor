@@ -143,6 +143,10 @@
         {
             // Expected on disposal.
         }
+        catch (JSDisconnectedException)
+        {
+            // Expected when the Blazor Server circuit disconnects before teardown completes.
+        }
     }
 
     private async Task PushManualPointAsync()

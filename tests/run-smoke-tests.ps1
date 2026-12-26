@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  End-to-end smoke verification for TsTether.Blazor.Build (0.2.0-preview.1)
+  End-to-end smoke verification for TsTether.Blazor.Build (0.4.0-preview.1)
   using a locally packed .nupkg and an isolated NuGet cache.
 
 .DESCRIPTION
@@ -120,7 +120,7 @@ try {
   $seedConfig = Join-Path $seedDir 'NuGet.Config'
   Set-Content $seedConfig "<configuration><packageSources><clear /><add key='local' value='$LocalFeed' /></packageSources><fallbackPackageFolders><clear /></fallbackPackageFolders></configuration>" -Encoding UTF8
   $seedProj = Join-Path $seedDir 'Seed.csproj'
-  Set-Content $seedProj '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup><ItemGroup><PackageReference Include="TsTether.Blazor.Build" Version="0.2.0-preview.1" /></ItemGroup></Project>' -Encoding UTF8
+  Set-Content $seedProj '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup><ItemGroup><PackageReference Include="TsTether.Blazor.Build" Version="0.4.0-preview.1" /></ItemGroup></Project>' -Encoding UTF8
   Invoke-DotNet -DotNetArgs @('restore', $seedProj, '--configfile', $seedConfig, '--packages', $NugetCache, '--nologo') -WorkingDirectory $seedDir | Out-Null
 
   Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -180,7 +180,7 @@ try {
   Invoke-DotNet -DotNetArgs @("restore", $SampleAppProj, "--configfile", $NugetConfig, "--packages", $NugetCache, "--nologo", "-p:TargetFramework=$TargetFramework") -WorkingDirectory $WorkFixtures | Out-Null
 
   # Verify TsTether.Blazor.Build resolved strictly from isolated NuGet cache
-  $isolatedPkgDir = Join-Path $NugetCache "tstether.blazor.build\0.2.0-preview.1"
+  $isolatedPkgDir = Join-Path $NugetCache "tstether.blazor.build\0.4.0-preview.1"
   $appAssets = Get-Content -Path (Join-Path $SampleAppDir "obj\project.assets.json") -Raw | ConvertFrom-Json
   $pkgFolders = @($appAssets.packageFolders.PSObject.Properties.Name)
   $resolvedInIsolated = (Test-Path (Join-Path $isolatedPkgDir "buildTransitive\TsTether.Blazor.Build.targets")) -and ($pkgFolders | Where-Object { $_.TrimEnd('\') -eq $NugetCache.TrimEnd('\') })
@@ -371,6 +371,16 @@ try {
     Add-Result "10. Helper .ts import bundle" $helperBundled "bundled=$helperBundled"
     Remove-Item -Path $helperTs, $helperRazor, $helperDemoTs -Force
   }
+
+  # 11. Local publish inside project directory followed by rebuild (Issue #6: no BLAZOR106)
+  $inProjPubDir = Join-Path $SampleAppDir "publish"
+  $inProjPub = Invoke-DotNet -DotNetArgs (@("publish", $SampleAppProj, "-c", "Release", "-o", $inProjPubDir) + $commonProps) -WorkingDirectory $WorkFixtures
+  $inProjRebuildDebug = Invoke-DotNet -DotNetArgs (@("build", $SampleAppProj, "-c", "Debug") + $commonProps) -WorkingDirectory $WorkFixtures
+  $inProjRebuildRelease = Invoke-DotNet -DotNetArgs (@("build", $SampleAppProj, "-c", "Release") + $commonProps) -WorkingDirectory $WorkFixtures
+  $pubExists = Test-Path (Join-Path $inProjPubDir "wwwroot\Components\Pages")
+  $noBlazor106AfterPub = ($inProjPub.Output -notmatch "BLAZOR106") -and ($inProjRebuildDebug.Output -notmatch "BLAZOR106") -and ($inProjRebuildRelease.Output -notmatch "BLAZOR106")
+  Add-Result "11. In-project publish + rebuild" ($pubExists -and $noBlazor106AfterPub) "pubExists=$pubExists, noBLAZOR106=$noBlazor106AfterPub"
+  if (Test-Path $inProjPubDir) { Remove-Item -Path $inProjPubDir -Recurse -Force }
 
   Write-Host "`n=== ALL CHECKS PASSED ($modeLabel, SDK=$activeSdk, TFM=$TargetFramework) ==="
   $Results | Format-Table -AutoSize

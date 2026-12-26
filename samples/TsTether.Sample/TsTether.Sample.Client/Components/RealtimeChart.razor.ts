@@ -309,7 +309,9 @@ export function create(host: HTMLElement, dotnet: RealtimeChartEvents): Realtime
     selectedIndex = index;
     updateAriaLabel();
     scheduleDraw();
-    void dotnet.invokeMethodAsync("onPointSelected", index, points[index].value);
+    void dotnet.invokeMethodAsync("onPointSelected", index, points[index].value).catch(() => {
+      // Blazor Server circuit may be disconnected or disposed before the callback settles.
+    });
   };
 
   const onClick = (ev: MouseEvent) => {

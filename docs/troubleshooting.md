@@ -52,7 +52,7 @@ dotnet clean
 
 ## `NUGET_PACKAGES` Cache Issues
 
-When testing local `.nupkg` builds (for example with `tests/run-smoke-tests.ps1`), NuGet caches packages by version number. If you repack the same version (`0.2.0-preview.1`) without changing the version:
+When testing local `.nupkg` builds (for example with `tests/run-smoke-tests.ps1`), NuGet caches packages by version number. If you repack the same version (`0.4.0-preview.1`) without changing the version:
 
 - Use an isolated cache (`NUGET_PACKAGES` pointing to a temp folder) as `run-smoke-tests.ps1` and `run-phase3-smoke.ps1` do, or
 - Clear the specific package folder from your global NuGet cache before restoring again:
@@ -60,3 +60,11 @@ When testing local `.nupkg` builds (for example with `tests/run-smoke-tests.ps1`
 ```powershell
 Remove-Item -Recurse -Force "$env:USERPROFILE\.nuget\packages\tstether.blazor*"
 ```
+
+## When to Use `TsTether.Blazor` vs Plain `IJSRuntime`
+
+| Scenario | Recommended Approach |
+| --- | --- |
+| One-off browser call (focus an input, copy text, alert) | Plain `IJSRuntime` (less build setup and smaller tooling footprint). |
+| Stateful colocated widget (canvas, charts, editors, observers, `requestAnimationFrame` loops) | `TsTether.Blazor` (typed compile-time contracts, bundled ESM output, and managed `IAsyncDisposable` lifecycle). |
+| Multi-team apps sharing Blazor Server, WebAssembly, and Auto | `TsTether.Blazor` (same contract and cleanup path across all interactive render modes). |

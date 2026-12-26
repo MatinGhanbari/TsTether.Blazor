@@ -3,7 +3,7 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <PackageId>TsTether.Blazor.Generator</PackageId>
-    <Version>0.3.0-preview.1</Version>
+    <Version>0.4.0-preview.1</Version>
     <Description>Incremental Roslyn source generator for TsTether.Blazor typed JavaScript interop contracts ([JsContract] and [JsEvents]).</Description>
     <PackageTags>blazor;jsinterop;typescript;source-generator;roslyn;aot</PackageTags>
     <IsRoslynComponent>true</IsRoslynComponent>
@@ -16,7 +16,7 @@
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageLicenseExpression></PackageLicenseExpression>
     <PackageIcon>icon.png</PackageIcon>
-    <PackageReleaseNotes>Preview 0.3.0-preview.1: Incremental Roslyn source generator for [JsContract] and [JsEvents] with strict type mapping and diagnostics TTG001-TTG005 and TTG101.</PackageReleaseNotes>
+    <PackageReleaseNotes>Preview 0.4.0-preview.1: Aligned package versions; incremental Roslyn source generator for [JsContract] and [JsEvents] with strict type mapping and diagnostics TTG001-TTG005 and TTG101.</PackageReleaseNotes>
     <NoWarn>$(NoWarn);NU5128</NoWarn>
   </PropertyGroup>
 

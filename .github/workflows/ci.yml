@@ -69,7 +69,7 @@ jobs:
           New-Item -ItemType Directory -Path .artifacts -Force | Out-Null
           dotnet pack src/TsTether.Blazor.Runtime/TsTether.Blazor.Runtime.csproj -c Release -o .artifacts --no-build --nologo
           dotnet pack src/TsTether.Blazor.Generator/TsTether.Blazor.Generator.csproj -c Release -o .artifacts --no-build --nologo
-          dotnet pack src/TsTether.Blazor.Build/TsTether.Blazor.Build.csproj -c Release -o .artifacts --no-build --nologo
+          dotnet pack src/TsTether.Blazor.Build/TsTether.Blazor.Build.csproj -c Release -o .artifacts --nologo
           dotnet pack src/TsTether.Blazor/TsTether.Blazor.csproj -c Release -o .artifacts --no-build --nologo
           Get-ChildItem .artifacts | Format-Table Name, Length -AutoSize
 
@@ -81,12 +81,16 @@ jobs:
         shell: pwsh
         run: ./tests/run-phase3-smoke.ps1 -TargetFramework net10.0
 
-      - name: Build sample app if present
+      - name: Build sample app (Server + WASM Client) if present
         shell: pwsh
         run: |
-          $sampleProj = "samples/TsTether.Sample/TsTether.Sample.Server/TsTether.Sample.Server.csproj"
-          if (Test-Path $sampleProj) {
-            dotnet build $sampleProj -c Release --nologo
+          $sampleClient = "samples/TsTether.Sample/TsTether.Sample.Client/TsTether.Sample.Client.csproj"
+          $sampleServer = "samples/TsTether.Sample/TsTether.Sample.Server/TsTether.Sample.Server.csproj"
+          if (Test-Path $sampleClient) {
+            dotnet build $sampleClient -c Release --nologo
+          }
+          if (Test-Path $sampleServer) {
+            dotnet build $sampleServer -c Release --nologo
           } else {
             Write-Host "Sample project not found; skipping."
           }

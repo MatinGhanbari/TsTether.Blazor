@@ -231,6 +231,54 @@ public sealed class GeneratorTests
     }
 
     [Fact]
+    public void TypedErrorEnvelopeAndNestedRecordDtos_EmitCleanContracts()
+    {
+        const string source = """
+            #nullable enable
+            using System;
+            using System.Collections.Generic;
+            using System.Threading.Tasks;
+            using TsTether.Blazor.Runtime;
+
+            namespace Sample.Errors;
+
+            public enum LoadStatus { Ok = 0, Failed = 1 }
+
+            public sealed record JsError(string Code, string Message, DateTimeOffset Timestamp);
+
+            public sealed record SeriesItem(string Id, double? Value, string? Note);
+
+            public sealed record LoadSeriesResult(
+                LoadStatus Status,
+                SeriesItem[]? Items,
+                Dictionary<string, SeriesItem>? ById,
+                string?[] Labels,
+                JsError? Error);
+
+            [JsContract(ModulePath = "Components/Series.razor.ts")]
+            public interface ISeriesJs
+            {
+                ValueTask<LoadSeriesResult> LoadSeries(string seriesId);
+            }
+            """;
+
+        var result = RunGenerator(source);
+        Assert.Empty(result.GeneratorDiagnostics.Where(d => d.Severity == DiagnosticSeverity.Error));
+        Assert.Empty(result.OutputCompilationDiagnostics.Where(d => d.Severity == DiagnosticSeverity.Error));
+
+        var dts = EmitDtsFromCompilation(result.OutputCompilation, "Components/Series.razor.contract.d.ts");
+        Assert.Contains("export type LoadStatus = 0 | 1;", dts);
+        Assert.Contains("export interface JsError", dts);
+        Assert.Contains("export interface SeriesItem", dts);
+        Assert.Contains("export interface LoadSeriesResult", dts);
+        Assert.Contains("items?: SeriesItem[] | null;", dts);
+        Assert.Contains("byId?: Record<string, SeriesItem> | null;", dts);
+        Assert.Contains("labels: (string | null)[];", dts);
+        Assert.Contains("error?: JsError | null;", dts);
+        Assert.DoesNotMatch(@"\bany\b", dts);
+    }
+
+    [Fact]
     public void LongAndUlong_EmitTTG101Warning()
     {
         const string source = """

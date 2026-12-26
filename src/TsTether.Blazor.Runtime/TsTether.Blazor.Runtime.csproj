@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <PackageId>TsTether.Blazor.Runtime</PackageId>
-    <Version>0.1.0-preview.1</Version>
+    <Version>0.4.0-preview.1</Version>
     <Description>Lightweight composition-based runtime helper for managing colocated Blazor ES module instances with safe initialization, invocation, and disposal semantics.</Description>
     <PackageTags>blazor;jsinterop;typescript;esbuild;runtime;aot</PackageTags>
     <IsAotCompatible>true</IsAotCompatible>
@@ -14,7 +14,7 @@
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageLicenseExpression></PackageLicenseExpression>
     <PackageIcon>icon.png</PackageIcon>
-    <PackageReleaseNotes>Preview 0.1.0-preview.1: JsInstance composition runtime, [JsContract], [JsEvents], and [TsTetherContractSchema] with net10.0/net11.0 targets and IsAotCompatible=true.</PackageReleaseNotes>
+    <PackageReleaseNotes>Preview 0.4.0-preview.1: Aligned package versions; JsInstance composition runtime, [JsContract], [JsEvents], and [TsTetherContractSchema] with net10.0/net11.0 targets and IsAotCompatible=true.</PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup>

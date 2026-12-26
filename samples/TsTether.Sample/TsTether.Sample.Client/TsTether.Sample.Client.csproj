@@ -7,6 +7,6 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
-    <PackageReference Include="TsTether.Blazor" Version="0.1.0-preview.1" />
+    <PackageReference Include="TsTether.Blazor" Version="0.4.0-preview.1" />
   </ItemGroup>
 </Project>

@@ -8,10 +8,10 @@ During the `0.x-preview` phase, individual packages carry the preview version of
 
 | Package | Current Version | Role |
 | --- | --- | --- |
-| `TsTether.Blazor` | `0.1.0-preview.1` | One-command metapackage |
-| `TsTether.Blazor.Runtime` | `0.1.0-preview.1` | Runtime helper and contract attributes |
-| `TsTether.Blazor.Build` | `0.2.0-preview.1` | MSBuild targets, `DtsGen`, native `esbuild` + `tsc` |
-| `TsTether.Blazor.Generator` | `0.3.0-preview.1` | Incremental Roslyn source generator |
+| `TsTether.Blazor` | `0.4.0-preview.1` | One-command metapackage |
+| `TsTether.Blazor.Runtime` | `0.4.0-preview.1` | Runtime helper and contract attributes |
+| `TsTether.Blazor.Build` | `0.4.0-preview.1` | MSBuild targets, `DtsGen`, native `esbuild` + `tsc` |
+| `TsTether.Blazor.Generator` | `0.4.0-preview.1` | Incremental Roslyn source generator |
 
 Starting with `0.4.0` / `1.0.0`, package versions may be aligned when coordinated releases simplify consumer upgrades, while still allowing patch updates to individual packages (for example, bumping `TsTether.Blazor.Build` alone for an `esbuild` or `typescript` security update).
 

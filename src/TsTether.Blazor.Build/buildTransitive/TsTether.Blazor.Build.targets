@@ -39,9 +39,17 @@
       <_TsTetherEffectiveTsConfig Condition="'$(TsTetherTsConfig)' == '' And Exists('$(MSBuildProjectDirectory)\tsconfig.json')">$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\tsconfig.json'))</_TsTetherEffectiveTsConfig>
     </PropertyGroup>
 
+    <PropertyGroup>
+      <_TsTetherProjectDirFull>$([MSBuild]::EnsureTrailingSlash($([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)'))))</_TsTetherProjectDirFull>
+      <_TsTetherPublishDirFull Condition="'$(PublishDir)' != ''">$([MSBuild]::EnsureTrailingSlash($([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(PublishDir)'))))))</_TsTetherPublishDirFull>
+      <_TsTetherPublishDirExclude Condition="'$(_TsTetherPublishDirFull)' != '' And $(_TsTetherPublishDirFull.StartsWith('$(_TsTetherProjectDirFull)', System.StringComparison.OrdinalIgnoreCase)) And '$(_TsTetherPublishDirFull)' != '$(_TsTetherProjectDirFull)'">$([System.String]::Copy('$(_TsTetherPublishDirFull.Substring($(_TsTetherProjectDirFull.Length)))').Replace('\', '/'))**</_TsTetherPublishDirExclude>
+      <_TsTetherDefaultExcludes>bin/**;obj/**;publish/**;node_modules/**;**/bin/**;**/obj/**;**/publish/**;**/node_modules/**</_TsTetherDefaultExcludes>
+      <_TsTetherDefaultExcludes Condition="'$(_TsTetherPublishDirExclude)' != ''">$(_TsTetherDefaultExcludes);$(_TsTetherPublishDirExclude)</_TsTetherDefaultExcludes>
+    </PropertyGroup>
+
     <ItemGroup Condition="'$(TsTetherEnabled)' == 'true' And '$(TsTetherEnableDefaultItems)' == 'true'">
       <TsTetherSource Include="**/*.razor.ts"
-                      Exclude="bin/**;obj/**;node_modules/**;**/bin/**;**/obj/**;**/node_modules/**" />
+                      Exclude="$(_TsTetherDefaultExcludes)" />
     </ItemGroup>
 
     <ItemGroup Condition="'$(TsTetherEnabled)' == 'true' And '@(TsTetherSource)' != ''">

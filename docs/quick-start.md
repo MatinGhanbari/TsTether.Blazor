@@ -12,15 +12,15 @@ Or add it directly to your `.csproj`:
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="TsTether.Blazor" Version="0.1.0-preview.1" />
+  <PackageReference Include="TsTether.Blazor" Version="0.4.0-preview.1" />
 </ItemGroup>
 ```
 
 The metapackage brings in:
 
-- `TsTether.Blazor.Runtime` (`0.1.0-preview.1`) — `JsInstance`, `[JsContract]`, `[JsEvents]`, and `[TsTetherContractSchema]`
-- `TsTether.Blazor.Build` (`0.2.0-preview.1`) — MSBuild targets, `TsTether.Blazor.DtsGen`, native `esbuild 0.28.2`, and native `typescript 7.1.2`
-- `TsTether.Blazor.Generator` (`0.3.0-preview.1`) — incremental Roslyn source generator (`TTG001`–`TTG005`, `TTG101`)
+- `TsTether.Blazor.Runtime` (`0.4.0-preview.1`) — `JsInstance`, `[JsContract]`, `[JsEvents]`, and `[TsTetherContractSchema]`
+- `TsTether.Blazor.Build` (`0.4.0-preview.1`) — MSBuild targets, `TsTether.Blazor.DtsGen`, native `esbuild 0.28.2`, and native `typescript 7.1.2`
+- `TsTether.Blazor.Generator` (`0.4.0-preview.1`) — incremental Roslyn source generator (`TTG001`–`TTG005`, `TTG101`)
 
 > **Prefer granular packages?** You can reference `TsTether.Blazor.Runtime`, `TsTether.Blazor.Build`, and `TsTether.Blazor.Generator` individually with `PrivateAssets="all"` on the build and generator packages.
 

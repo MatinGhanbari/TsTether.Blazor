@@ -8,6 +8,6 @@
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <PackageReference Include="TsTether.Blazor.Build" Version="0.2.0-preview.1" PrivateAssets="all" />
+    <PackageReference Include="TsTether.Blazor.Build" Version="0.4.0-preview.1" PrivateAssets="all" />
   </ItemGroup>
 </Project>

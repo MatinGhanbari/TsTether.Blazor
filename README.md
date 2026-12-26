@@ -6,10 +6,10 @@ Zero-dependency MSBuild pipeline, composition-based runtime helper, and incremen
 
 | Package | Version | Purpose |
 | --- | --- | --- |
-| `TsTether.Blazor` | `0.1.0-preview.1` | One-command metapackage installing Runtime, Build, and Generator |
-| `TsTether.Blazor.Runtime` | `0.1.0-preview.1` | `JsInstance` lifecycle helper, `[JsContract]`, `[JsEvents]`, `[TsTetherContractSchema]` (`net10.0;net11.0`, `IsAotCompatible=true`, `.snupkg` symbols) |
-| `TsTether.Blazor.Build` | `0.2.0-preview.1` | Pure MSBuild targets bundling native `esbuild 0.28.2` (MIT), `typescript 7.1.2` (Apache-2.0) across 6 platforms, and `TsTether.Blazor.DtsGen` |
-| `TsTether.Blazor.Generator` | `0.3.0-preview.1` | Incremental `netstandard2.0` Roslyn source generator emitting typed clients, event adapters, interop factories, and canonical schema metadata |
+| `TsTether.Blazor` | `0.4.0-preview.1` | One-command metapackage installing Runtime, Build, and Generator |
+| `TsTether.Blazor.Runtime` | `0.4.0-preview.1` | `JsInstance` lifecycle helper, `[JsContract]`, `[JsEvents]`, `[TsTetherContractSchema]` (`net10.0;net11.0`, `IsAotCompatible=true`, `.snupkg` symbols) |
+| `TsTether.Blazor.Build` | `0.4.0-preview.1` | Pure MSBuild targets bundling native `esbuild 0.28.2` (MIT), `typescript 7.1.2` (Apache-2.0) across 6 platforms, and `TsTether.Blazor.DtsGen` |
+| `TsTether.Blazor.Generator` | `0.4.0-preview.1` | Incremental `netstandard2.0` Roslyn source generator emitting typed clients, event adapters, interop factories, and canonical schema metadata |
 
 ## Install
 
@@ -22,6 +22,8 @@ See [Quick Start](docs/quick-start.md) for a complete `[JsContract]` + `[JsEvent
 ## Documentation
 
 - [Quick Start](docs/quick-start.md) — single-package install, typed contracts, `OnAfterRenderAsync`, and RCL paths
+- [Supported Types & Error Handling](docs/types-and-errors.md) — full C#-to-TypeScript type matrix, diagnostics, and typed error DTO pattern
+- [Blazor Server Lifecycle](docs/server-lifecycle.md) — `IAsyncDisposable`, idempotent `attach`/`detach`, and disconnect/reconnect behavior
 - [Known Limitations](docs/limitations.md) — SSR, `[JSImport]`/`[JSExport]`, npm, `long`/`ulong`, code-splitting, and musl notes
 - [Troubleshooting](docs/troubleshooting.md) — `TTB001`–`TTB003`, `TTG001`–`TTG005`, `TTG101`, `BLAZOR106`, `TS2303`, and cache cleanup
 - [Versioning Policy](docs/versioning.md) — SemVer, `0.x-preview` versions, and deprecation rules

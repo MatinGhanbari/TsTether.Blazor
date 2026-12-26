@@ -12,7 +12,7 @@
     <RepositoryType>git</RepositoryType>
     <PackageProjectUrl>https://github.com/MatinGhanbari/TsTether.Blazor</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageReleaseNotes>Initial 0.x preview release of TsTether.Blazor with colocated *.razor.ts bundling, typed contracts, and AOT-compatible runtime lifecycle management.</PackageReleaseNotes>
-    <Version>0.2.0-preview.1</Version>
+    <PackageReleaseNotes>Preview 0.4.0-preview.1: Aligned versions across all four packages, exclude publish/ from static web assets (#6), harden Server disconnect handling (#4), add type matrix and typed error pattern (#5), and add Server/WASM sample checks (#7).</PackageReleaseNotes>
+    <Version>0.4.0-preview.1</Version>
   </PropertyGroup>
 </Project>

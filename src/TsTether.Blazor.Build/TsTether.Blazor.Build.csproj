@@ -41,6 +41,6 @@
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageLicenseExpression></PackageLicenseExpression>
     <PackageIcon>icon.png</PackageIcon>
-    <PackageReleaseNotes>Preview 0.2.0-preview.1: Pure MSBuild targets bundling native esbuild 0.28.2 (MIT), typescript 7.1.2 (Apache-2.0), and TsTether.Blazor.DtsGen across 6 platforms.</PackageReleaseNotes>
+    <PackageReleaseNotes>Preview 0.4.0-preview.1: Pure MSBuild targets bundling native esbuild 0.28.2 (MIT), typescript 7.1.2 (Apache-2.0), and TsTether.Blazor.DtsGen across 6 platforms, with publish/ excluded to prevent BLAZOR106.</PackageReleaseNotes>
   </PropertyGroup>
 </Project>

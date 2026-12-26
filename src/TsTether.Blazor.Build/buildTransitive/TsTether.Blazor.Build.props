@@ -3,6 +3,9 @@
     <!-- Prevent double-compilation if a consumer also installs Microsoft.TypeScript.MSBuild. -->
     <TypeScriptCompileBlocked Condition="'$(TypeScriptCompileBlocked)' == ''">true</TypeScriptCompileBlocked>
 
+    <!-- Prevent local publish/ outputs inside the project directory from colliding with static web assets (BLAZOR106). -->
+    <DefaultItemExcludes Condition="'$(TsTetherExcludePublishDir)' != 'false'">$(DefaultItemExcludes);publish\**;publish/**</DefaultItemExcludes>
+
     <!-- Core TsTether defaults. Path and Configuration-derived defaults are resolved in .targets
          after Microsoft.NET.Sdk sets IntermediateOutputPath and Configuration. -->
     <TsTetherEnabled Condition="'$(TsTetherEnabled)' == ''">true</TsTetherEnabled>
