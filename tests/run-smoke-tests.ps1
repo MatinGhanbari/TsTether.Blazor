@@ -119,6 +119,16 @@ $fallbackXml
   $nupkg = Get-ChildItem -Path $LocalFeed -Filter "TsTether.Blazor.Build.*.nupkg" | Select-Object -First 1
   if (-not $nupkg) { throw "Packed nupkg not found in $LocalFeed" }
 
+  # Seed the isolated cache through NuGet without the user-cache fallback, so the
+  # fixture cannot accidentally use an older package with the same version.
+  $seedDir = Join-Path $RunRoot 'seed'
+  New-Item -ItemType Directory -Path $seedDir -Force | Out-Null
+  $seedConfig = Join-Path $seedDir 'NuGet.Config'
+  Set-Content $seedConfig "<configuration><packageSources><clear /><add key='local' value='$LocalFeed' /></packageSources><fallbackPackageFolders><clear /></fallbackPackageFolders></configuration>" -Encoding UTF8
+  $seedProj = Join-Path $seedDir 'Seed.csproj'
+  Set-Content $seedProj '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup><ItemGroup><PackageReference Include="TsTether.Blazor.Build" Version="0.2.0-preview.1" /></ItemGroup></Project>' -Encoding UTF8
+  Invoke-DotNet -DotNetArgs @('restore', $seedProj, '--configfile', $seedConfig, '--packages', $NugetCache, '--nologo') -WorkingDirectory $seedDir | Out-Null
+
   Add-Type -AssemblyName System.IO.Compression.FileSystem
   $zip = [System.IO.Compression.ZipFile]::OpenRead($nupkg.FullName)
   try {
